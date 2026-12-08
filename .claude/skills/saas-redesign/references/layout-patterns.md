@@ -81,6 +81,7 @@ Build `navItems` as a computed array in `setup()` (each item has a unique `to`, 
 
 .sidebar {
   position: sticky; top: 0; height: 100vh;
+  z-index: 20; /* above .shell-header (10) so footer dropdowns that overflow the sidebar paint over it */
   display: flex; flex-direction: column;
   padding: var(--space-6) var(--space-4);
   background: var(--color-sidebar-bg);
@@ -89,7 +90,7 @@ Build `navItems` as a computed array in `setup()` (each item has a unique `to`, 
 .sidebar-brand { padding: 0 var(--space-3) var(--space-6); }
 .sidebar-brand h1 { font-size: var(--text-lg); font-weight: 600; color: #fff; }
 /* Reset legacy brand styles: an old global .subtitle often carries a border-left and padding */
-.sidebar-brand .subtitle { display: block; font-size: var(--text-xs); color: var(--color-text-muted); border-left: none; padding-left: 0; }
+.sidebar-brand .subtitle { display: block; font-size: var(--text-xs); color: var(--color-sidebar-muted); border-left: none; padding-left: 0; }
 
 .sidebar-nav { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; overflow-y: auto; }
 .nav-link {
@@ -146,10 +147,12 @@ Footer controls (language switcher, profile menu) were usually built for a light
     position: fixed; inset: 0 auto 0 0; z-index: 30;
     width: var(--sidebar-width);
     transform: translateX(-100%);
-    transition: transform 0.2s ease;
+    /* visibility keeps the closed drawer's links out of the tab order; it flips after the slide-out finishes */
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
     box-shadow: var(--shadow-lg);
   }
-  .sidebar.open { transform: translateX(0); }
+  .sidebar.open { transform: translateX(0); visibility: visible; transition-delay: 0s; }
   .menu-toggle { display: inline-flex; position: fixed; top: var(--space-3); left: var(--space-3); z-index: 20; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(15, 23, 42, 0.4); }
   /* Clear the fixed 40px toggle; filter-heavy headers would eat the viewport if sticky, so let them scroll and wrap */

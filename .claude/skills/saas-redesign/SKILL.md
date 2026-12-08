@@ -48,7 +48,11 @@ Work in this priority order: the shell, then global classes (cards, tables, badg
 
 ### 5. Verify
 - Pre-flight: check which ports the app needs (for example `lsof -iTCP:3000,8001`). If another checkout already holds them, the browser would show the old UI; stop and ask, or start yours on alternate ports. If dependencies, the build or the browser tools cannot run, do not claim success: say clearly that the redesign is unverified and what was blocked.
+- Browser hygiene: use a single browser tab and navigate within it (drive the router from `evaluate` to hop between routes), and close the browser when finished. Do the browser checks yourself rather than delegating them to an unattended subagent; a looping agent can open dozens of tabs.
 - Start the app using the repo's documented commands and open it in a browser. Use the Playwright MCP tools if the project lists them, otherwise whatever browser tooling is available.
+- Measure, don't eyeball: for every route at every width, check `document.documentElement.scrollWidth > clientWidth` and list the elements whose right edge passes the viewport. This catches overflow that screenshots miss.
+- The 1024px check matters most. A 240px sidebar leaves a content column of only about 784px, so fixed two-column grids (`repeat(2, 1fr)`) and wide flex chart rows that fit under a top nav now overflow the page. Fix these in the view with `repeat(auto-fit, minmax(min(100%, 360px), 1fr))` for grids and `overflow-x: auto` on chart rows, so they scroll inside their card. This is the "views that conflict" case from step 4.
+- Before calling an overflow a regression, load the original app at the same width and compare. Apps that were never responsive often overflow on phones already; a redesign that reduces the overflow is an improvement, and finishing mobile layouts of every view is follow-up work, not part of this skill's scope. Record those routes in the report.
 - Check every route at desktop (about 1440px), tablet (about 1024px) and mobile (about 390px) widths. Confirm: sidebar visible and active state correct, no horizontal page scroll, no overlapping or clipped content, drawer works on mobile, modals still open from the sidebar footer, filters still change data.
 - Check the browser console for new errors or warnings.
 - Run the frontend build and any existing tests; a redesign must not break them.

@@ -65,6 +65,7 @@ Weights: 400 body, 500 labels and nav, 600 headings and metrics.
 | `--color-text-muted` | `#64748b` | secondary text, labels |
 | `--color-sidebar-bg` | `#0f172a` | sidebar (or `--color-surface` for a light sidebar) |
 | `--color-sidebar-text` | `#cbd5e1` | sidebar links |
+| `--color-sidebar-muted` | `#94a3b8` | sidebar secondary text (brand subtitle); `--color-text-muted` is too dark on a dark sidebar |
 | `--color-sidebar-active-bg` | `rgba(148, 163, 184, 0.16)` | active/hover link |
 | `--color-accent` | `#3b82f6` | primary buttons, focus ring, active accent |
 | `--color-success` / `-soft` | `#16a34a` / `#dcfce7` | status |
@@ -91,7 +92,7 @@ Check text/background pairs for at least 4.5:1 contrast, especially muted text a
 
   --color-bg: #f8fafc; --color-surface: #ffffff; --color-border: #e2e8f0;
   --color-text: #0f172a; --color-text-muted: #64748b;
-  --color-sidebar-bg: #0f172a; --color-sidebar-text: #cbd5e1;
+  --color-sidebar-bg: #0f172a; --color-sidebar-text: #cbd5e1; --color-sidebar-muted: #94a3b8;
   --color-sidebar-active-bg: rgba(148, 163, 184, 0.16);
   --color-accent: #3b82f6;
   --color-success: #16a34a; --color-success-soft: #dcfce7;
