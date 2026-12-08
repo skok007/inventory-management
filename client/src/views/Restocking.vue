@@ -23,6 +23,7 @@
           min="0"
           :max="sliderMax"
           :step="STEP"
+          :disabled="nothingToRestock"
           :style="{ '--fill': fillPercent + '%' }"
           @input="onBudgetInput"
         />
@@ -66,7 +67,9 @@
           </button>
         </div>
         <div v-if="showStaleNotice" class="stale-notice" role="status">{{ t('restocking.stalePlanNotice') }}</div>
-        <div v-if="items.length === 0" class="empty">{{ t('restocking.noRecommendations') }}</div>
+        <div v-if="items.length === 0" class="empty">
+          {{ nothingToRestock ? t('restocking.nothingToRestock') : t('restocking.noRecommendations') }}
+        </div>
         <div v-else class="table-container">
           <table>
             <thead>
@@ -74,6 +77,7 @@
                 <th>{{ t('restocking.table.sku') }}</th>
                 <th>{{ t('restocking.table.item') }}</th>
                 <th class="num">{{ t('restocking.table.onHand') }}</th>
+                <th class="num">{{ t('restocking.table.onOrder') }}</th>
                 <th class="num">{{ t('restocking.table.forecastedDemand') }}</th>
                 <th class="num">{{ t('restocking.table.quantity') }}</th>
                 <th class="num">{{ t('restocking.table.unitCost') }}</th>
@@ -86,6 +90,7 @@
                 <td><strong>{{ item.sku }}</strong></td>
                 <td>{{ translateProductName(item.name) }}</td>
                 <td class="num">{{ item.quantity_on_hand.toLocaleString() }}</td>
+                <td class="num">{{ (item.quantity_on_order ?? 0).toLocaleString() }}</td>
                 <td class="num">{{ item.forecasted_demand.toLocaleString() }}</td>
                 <td class="num"><strong>{{ item.quantity.toLocaleString() }}</strong></td>
                 <td class="num">{{ unitMoney(item.unit_cost) }}</td>
@@ -95,8 +100,8 @@
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="6" class="num"><strong>{{ t('restocking.totalCost') }}</strong></td>
-                <td class="num"><strong>{{ money(totalCost) }}</strong></td>
+                <td colspan="7" class="num"><strong>{{ t('restocking.totalCost') }}</strong></td>
+                <td class="num"><strong>{{ planStale ? EN_DASH : money(totalCost) }}</strong></td>
                 <td></td>
               </tr>
             </tfoot>
@@ -139,8 +144,10 @@ export default {
 
     // Slider max: cost to cover all shortfalls, rounded up to the step
     const sliderMax = computed(() => Math.max(STEP, Math.ceil(maxBudget.value / STEP) * STEP))
+    // Nothing left to plan: every shortfall is covered (uses max_budget, not the STEP-floored slider max)
+    const nothingToRestock = computed(() => hasLoaded.value && maxBudget.value === 0)
     const remaining = computed(() => Math.max(0, budget.value - totalCost.value))
-    const fillPercent = computed(() => (budget.value / sliderMax.value) * 100)
+    const fillPercent = computed(() => Math.min(100, Math.max(0, (budget.value / sliderMax.value) * 100)))
 
     const money = (amount) => formatCurrency(amount, currentCurrency.value)
     // Unit costs are fractional (e.g. 42.50), so keep cents for USD
@@ -174,6 +181,9 @@ export default {
         loadError.value = null
         hasLoaded.value = true
         planStale.value = false
+        // After an order the max can shrink (to 0 when fully covered); keep the budget on the slider.
+        // Any budget >= max_budget yields the same plan, so no refetch is needed.
+        if (budget.value > sliderMax.value) budget.value = sliderMax.value
       } catch (err) {
         if (myId !== requestId) return
         loadError.value = `${t('restocking.errors.load')}: ${err.message}`
@@ -215,8 +225,8 @@ export default {
           items: items.value.map(i => ({ sku: i.sku, quantity: i.quantity }))
         })
         submitSuccess.value = t('restocking.orderPlaced', { orderNumber: order.order_number })
-        // The order doesn't change stock/demand, so the same plan would come back: block
-        // re-submitting it until the slider moves (unless it already moved mid-submit)
+        // Block re-submitting the just-placed plan until the slider moves (unless it already
+        // moved mid-submit); the refetch below normally returns a smaller plan as items are now on order
         if (version === inputVersion) orderPlaced.value = true
       } catch (err) {
         submitError.value = err.response?.data?.detail || `${t('restocking.errors.submit')}: ${err.message}`
@@ -247,7 +257,7 @@ export default {
 
     return {
       t, STEP, EN_DASH, planStale, showStaleNotice, loading, refreshing, loadError, hasLoaded, orderPlaced, canPlaceOrder, submitting, submitSuccess, submitError,
-      budget, items, totalCost, sliderMax, remaining, fillPercent,
+      budget, items, totalCost, sliderMax, nothingToRestock, remaining, fillPercent,
       money, unitMoney, onBudgetInput, placeOrder, translateProductName
     }
   }
@@ -308,6 +318,11 @@ export default {
   background: #2563eb;
   border: 3px solid #fff;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+}
+
+.budget-slider:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .budget-slider:focus-visible {

@@ -345,18 +345,40 @@ def build_restock_line(forecast: dict, quantity: int) -> dict:
         'lead_time_days': LEAD_TIME_DAYS.get(category, DEFAULT_LEAD_TIME_DAYS),
     }
 
-def restock_shortfall(forecast: dict) -> int:
-    """Units needed to cover forecasted demand; zero when stock already covers it"""
-    return max(0, forecast['forecasted_demand'] - forecast['quantity_on_hand'])
+def quantity_on_order_by_sku() -> dict:
+    """Units already on order per SKU, summed across every submitted restocking order.
+
+    Orders are never marked delivered (no delivery simulation), so every order in
+    restocking_orders counts as incoming stock until the server restarts.
+    """
+    on_order = {}
+    for order in restocking_orders:
+        for line in order['items']:
+            on_order[line['sku']] = on_order.get(line['sku'], 0) + line['quantity']
+    return on_order
+
+def restock_shortfall(forecast: dict, quantity_on_order: int = 0) -> int:
+    """Units still needed to cover forecasted demand after on-hand and on-order stock;
+    zero when stock already covers it. Over-ordering never makes this negative."""
+    return max(0, forecast['forecasted_demand'] - forecast['quantity_on_hand'] - quantity_on_order)
 
 @app.get("/api/restocking/recommendations")
 def get_restocking_recommendations(budget: float = Query(0, ge=0, allow_inf_nan=False)):
-    """Recommend restock lines for a budget, most urgent (largest shortfall) first"""
-    candidates = [f for f in demand_forecasts if restock_shortfall(f) > 0]
+    """Recommend restock lines for a budget, most urgent (largest remaining shortfall) first"""
+    on_order = quantity_on_order_by_sku()
+    # Pair each forecast with its remaining shortfall once, so submitted orders
+    # shrink (or remove) a SKU's line without touching the demand forecast data
+    candidates = [(f, restock_shortfall(f, on_order.get(f['item_sku'], 0))) for f in demand_forecasts]
+    candidates = [(f, shortfall) for f, shortfall in candidates if shortfall > 0]
     # Urgency is the size of the shortfall; ties keep a stable order by SKU
-    candidates.sort(key=lambda f: (-restock_shortfall(f), f['item_sku']))
+    candidates.sort(key=lambda c: (-c[1], c[0]['item_sku']))
 
-    lines = [build_restock_line(f, restock_shortfall(f)) for f in candidates]
+    lines = []
+    for f, shortfall in candidates:
+        line = build_restock_line(f, shortfall)
+        # Recommendation-only field: units of this SKU already on submitted orders
+        line['quantity_on_order'] = on_order.get(f['item_sku'], 0)
+        lines.append(line)
 
     # Money math runs in integer cents: summing floats like 6.2 or 18.75 drifts by ~1e-12,
     # which could wrongly reject the last line when the budget equals max_budget.

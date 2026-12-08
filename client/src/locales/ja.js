@@ -146,6 +146,7 @@ export default {
       sku: 'SKU',
       item: '品目',
       onHand: '在庫数',
+      onOrder: '発注済み数量',
       forecastedDemand: '需要予測',
       quantity: '発注数量',
       unitCost: '単価',
@@ -156,8 +157,9 @@ export default {
     placeOrder: '発注する',
     placing: '発注中...',
     orderPlaced: '注文 {orderNumber} を発注しました',
-    orderPlacedHint: '別の発注を行うには予算を変更してください。',
+    orderPlacedHint: 'これらの品目は発注済みのため、推奨から除外されました。',
     noRecommendations: '現在の予算で発注できる品目はありません。予算を増やしてください。',
+    nothingToRestock: '補充が必要な品目はありません。需要予測の不足分はすべて在庫または発注済みの数量で賄われています。',
     stalePlanNotice: '表示中の表は最後に読み込まれた計画で、現在の予算とは一致していません。',
     errors: {
       load: '推奨の読み込みに失敗しました',

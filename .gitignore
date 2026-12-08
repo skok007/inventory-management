@@ -53,3 +53,7 @@ logs/
 
 # Environment variables
 .env
+
+# Claude Code local worktrees and scratch (generated, not source)
+.claude/worktrees/
+.claude/.cc-writes/

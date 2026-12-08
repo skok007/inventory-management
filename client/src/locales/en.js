@@ -146,6 +146,7 @@ export default {
       sku: 'SKU',
       item: 'Item',
       onHand: 'On Hand',
+      onOrder: 'On Order',
       forecastedDemand: 'Forecasted Demand',
       quantity: 'Qty to Order',
       unitCost: 'Unit Cost',
@@ -156,8 +157,9 @@ export default {
     placeOrder: 'Place Order',
     placing: 'Placing order...',
     orderPlaced: 'Order {orderNumber} placed successfully',
-    orderPlacedHint: 'Change the budget to place another order.',
+    orderPlacedHint: 'These items are now on order and no longer recommended.',
     noRecommendations: 'No items fit within the current budget. Increase the budget to see recommendations.',
+    nothingToRestock: 'Nothing left to restock. Every forecast shortfall is covered by current stock or orders already placed.',
     stalePlanNotice: 'The table shows the last loaded plan, which does not match the current budget.',
     errors: {
       load: 'Failed to load recommendations',
