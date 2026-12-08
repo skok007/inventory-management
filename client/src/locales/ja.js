@@ -349,6 +349,31 @@ export default {
     selectLanguage: '言語を選択'
   },
 
+  // Purchase Order modal
+  purchaseOrder: {
+    createTitle: '発注書の作成',
+    viewTitle: '発注書',
+    shortage: '不足数',
+    units: '個',
+    supplier: '仕入先',
+    supplierPlaceholder: '仕入先名を入力',
+    quantity: '数量',
+    unitCost: '単価 (USD)',
+    unitCostDisplay: '単価',
+    expectedDelivery: '納品予定日',
+    notes: '備考',
+    notesPlaceholder: '任意の備考',
+    totalCost: '合計金額',
+    poNumber: '発注番号',
+    status: 'ステータス',
+    createdDate: '作成日',
+    submit: '発注書を作成',
+    submitting: '作成中...',
+    required: 'すべての必須項目を正しく入力してください。',
+    createFailed: '発注書の作成に失敗しました。もう一度お試しください。',
+    loadFailed: '発注書の読み込みに失敗しました。'
+  },
+
   // Common
   common: {
     loading: '読み込み中...',

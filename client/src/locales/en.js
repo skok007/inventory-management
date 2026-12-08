@@ -349,6 +349,31 @@ export default {
     selectLanguage: 'Select Language'
   },
 
+  // Purchase Order modal
+  purchaseOrder: {
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order',
+    shortage: 'Shortage',
+    units: 'units',
+    supplier: 'Supplier',
+    supplierPlaceholder: 'Enter supplier name',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost (USD)',
+    unitCostDisplay: 'Unit Cost',
+    expectedDelivery: 'Expected Delivery Date',
+    notes: 'Notes',
+    notesPlaceholder: 'Optional notes',
+    totalCost: 'Total Cost',
+    poNumber: 'PO Number',
+    status: 'Status',
+    createdDate: 'Created',
+    submit: 'Create PO',
+    submitting: 'Creating...',
+    required: 'Please complete all required fields with valid values.',
+    createFailed: 'Failed to create purchase order. Please try again.',
+    loadFailed: 'Failed to load purchase order.'
+  },
+
   // Common
   common: {
     loading: 'Loading...',
