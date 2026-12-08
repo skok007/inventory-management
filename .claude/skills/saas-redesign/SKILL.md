@@ -12,6 +12,7 @@ Turn an existing Vue 3 app into a modern SaaS-style interface: persistent left s
 1. **Project rules win.** Read the repo's `CLAUDE.md` (root and `client/`) before touching anything. Its palette, component conventions, language rules (for example "no emojis in UI") and tool rules override the defaults in this skill. If it says `.vue` work goes to a specific subagent (such as `vue-expert`), delegate it there and pass along the plan from this skill.
 2. **Preserve behavior.** Do not rename routes, props, emits, store/composable APIs, i18n keys or API calls. Add new i18n keys to every locale file instead of hardcoding strings.
 3. **Work in small, reviewable steps.** Tokens, then shell, then shared components, then views. Verify visually after each so a regression is easy to attribute.
+4. **Match each file's existing script style.** Apps mix `setup()`, `<script setup>` and Options API, and project docs may show a different skeleton. Follow what the file already uses rather than converting it.
 
 ## Workflow
 
@@ -20,20 +21,22 @@ Turn an existing Vue 3 app into a modern SaaS-style interface: persistent left s
 - List the routes and their nav labels, and where the language switcher and profile menu live.
 - Grep for hardcoded colors, pixel margins/paddings and font sizes, to size the cleanup. Record the existing palette; keep it unless the user asks for a new one.
 - Note what sits between the header and the content (for example a global filter bar). It moves into the content column, not the sidebar.
+- Grep for the class names the new shell introduces (`.sidebar`, `.shell-header`, `.page-content`, `.nav-link`, `.card`, `.subtitle`) and for any existing `.page-header`. Views often define these already, and a collision silently restyles every page. Rename the shell's class, not the views'.
+- Check whether page titles live in each view or are centralized. Keep them where they are.
 
 ### 2. Define tokens
-Put design tokens as CSS custom properties in the global stylesheet (or a `tokens.css` imported once). Use the scale in `references/design-tokens.md`. The key idea is a **4px-based spacing scale** (`--space-1` to `--space-12`) used for every margin, padding and gap, plus radius, shadow, type and color tokens. Replace ad hoc values with tokens as each component is touched, and do not leave a mix of raw pixels and tokens in the same file.
+Put design tokens as CSS custom properties in the global stylesheet (or a `tokens.css` imported once). Use the scale in `references/design-tokens.md`. The key idea is a **4px-based spacing scale** (`--space-1` to `--space-12`) used for every margin, padding and gap, plus radius, shadow, type and color tokens. Replace ad hoc values with tokens as each component is touched, and do not leave a mix of raw pixels and tokens in the same file. Do not mass-rewrite files you are not otherwise changing. Map the app's existing colors onto the color tokens first (see "Mapping an existing palette" in the reference), so the redesign changes layout and rhythm, not the brand.
 
 ### 3. Build the sidebar shell
 Replace the top nav with the layout in `references/layout-patterns.md`:
 - Fixed-width left sidebar (about 240px) containing, top to bottom: brand block, primary nav links, then a footer area with the language switcher and profile menu.
-- Main column to the right with a sticky page header (page title, plus the global filter controls if the app has them) above the scrollable content.
+- Main column to the right with a sticky shell header (the global filter controls if the app has them) above the scrollable content. Page titles stay in each view unless the project already centralizes them.
 - Active link state driven by the router (`router-link-active` or the existing `$route.path` comparison), with a clear but quiet highlight such as a tinted background and a left accent.
 - Icons: use small inline SVGs, consistent 18-20px, 1.5px stroke, `currentColor`. Do not add an icon library unless the repo already has one. Never use emoji.
 - Responsive: below about 900px the sidebar collapses to an off-canvas drawer toggled by a menu button. Keep it keyboard accessible (focus order, `aria-current="page"` on the active link, `aria-label` on the nav and toggle).
 
 ### 4. Normalize shared components and views
-Apply the same treatment everywhere so pages feel like one product:
+Work in this priority order: the shell, then global classes (cards, tables, badges, loading and error states), then shared components, then individual views only where they conflict with the new shell or tokens. Do not mass-edit every view in one pass; list the raw values you left as a follow-up. Apply the same treatment everywhere so pages feel like one product:
 - **Page layout**: consistent content max-width and padding, section spacing from the scale, one page title style.
 - **Cards and panels**: one surface style (background, 1px border, radius, subtle shadow) used by every card, table wrapper and chart container.
 - **Tables**: sticky or clearly separated header row, row hover, right-aligned numerics, consistent cell padding.
@@ -44,6 +47,7 @@ Apply the same treatment everywhere so pages feel like one product:
 - **Lists in templates**: use stable unique keys in `v-for`, never the index. Fix any you pass through.
 
 ### 5. Verify
+- Pre-flight: check which ports the app needs (for example `lsof -iTCP:3000,8001`). If another checkout already holds them, the browser would show the old UI; stop and ask, or start yours on alternate ports. If dependencies, the build or the browser tools cannot run, do not claim success: say clearly that the redesign is unverified and what was blocked.
 - Start the app using the repo's documented commands and open it in a browser. Use the Playwright MCP tools if the project lists them, otherwise whatever browser tooling is available.
 - Check every route at desktop (about 1440px), tablet (about 1024px) and mobile (about 390px) widths. Confirm: sidebar visible and active state correct, no horizontal page scroll, no overlapping or clipped content, drawer works on mobile, modals still open from the sidebar footer, filters still change data.
 - Check the browser console for new errors or warnings.

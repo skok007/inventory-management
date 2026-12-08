@@ -10,6 +10,7 @@ If the repo already has a palette (check `CLAUDE.md` and global styles), map its
 - Typography
 - Color
 - Ready-to-paste block
+- Mapping an existing palette
 - Usage rules
 
 ## Spacing (4px base)
@@ -102,6 +103,12 @@ Check text/background pairs for at least 4.5:1 contrast, especially muted text a
   --header-height: 64px;
 }
 ```
+
+## Mapping an existing palette
+Before pasting the defaults, list the colors the app already uses for text, borders, surfaces and status, and put those values into the tokens. Worked rules:
+- Where the app's status colors differ from the defaults above (for example an orange warning instead of yellow), keep the app's.
+- Badge text is usually darker than the solid status color. Give it its own tokens (for example `--color-success-text`) instead of reusing `--color-success`, or contrast fails.
+- Keep the app's accent if it has one; swap `--color-accent` rather than introducing a second blue.
 
 ## Usage rules
 - Every margin, padding and gap is a `--space-*` token. If a design needs a value between two steps, pick the nearer step.

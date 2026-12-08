@@ -1,6 +1,6 @@
 # Layout patterns: sidebar shell
 
-A template for replacing a top nav with a left sidebar in a Vue 3 app shell. Adapt names, routes and i18n keys to the app; keep the structure. All values come from the tokens in `design-tokens.md`.
+A template for replacing a top nav with a left sidebar in a Vue 3 app shell. Adapt names, routes and i18n keys to the app; keep the structure. The shell classes (`.sidebar`, `.shell-header`, `.page-content`, `.nav-link`) are deliberately specific, but grep the app for each before using it: views often already define `.page-header`, `.card` or `.subtitle`, and a collision silently restyles every page. Rename the shell class, never the views' classes. All values come from the tokens in `design-tokens.md`.
 
 ## Contents
 - Structure
@@ -8,6 +8,7 @@ A template for replacing a top nav with a left sidebar in a Vue 3 app shell. Ada
 - CSS
 - Drawer behavior (small screens)
 - Accessibility checklist
+- i18n keys to add
 - Migration notes
 
 ## Structure
@@ -19,11 +20,11 @@ A template for replacing a top nav with a left sidebar in a Vue 3 app shell. Ada
 │   ├── nav.sidebar-nav       one router-link per route
 │   └── .sidebar-footer       language switcher, profile menu
 └── .main-column
-    ├── header.page-header    sticky; page title + global filters
+    ├── header.shell-header    sticky; page title + global filters
     └── main.page-content     router-view, padded, max-width
 ```
 
-Move whatever was between the old header and the content (for example a global filter bar) into `.page-header` or the top of `.page-content`. Modals stay at the shell root, outside the grid.
+Move whatever was between the old header and the content (for example a global filter bar) into `.shell-header` or the top of `.page-content`. Modals stay at the shell root, outside the grid.
 
 ## Markup
 
@@ -58,7 +59,7 @@ Move whatever was between the old header and the content (for example a global f
     <div v-if="sidebarOpen" class="scrim" @click="sidebarOpen = false"></div>
 
     <div class="main-column">
-      <header class="page-header"><!-- page title, filters --></header>
+      <header class="shell-header"><!-- page title, filters --></header>
       <main class="page-content"><router-view /></main>
     </div>
   </div>
@@ -87,7 +88,8 @@ Build `navItems` as a computed array in `setup()` (each item has a unique `to`, 
 }
 .sidebar-brand { padding: 0 var(--space-3) var(--space-6); }
 .sidebar-brand h1 { font-size: var(--text-lg); font-weight: 600; color: #fff; }
-.sidebar-brand .subtitle { font-size: var(--text-xs); color: var(--color-text-muted); }
+/* Reset legacy brand styles: an old global .subtitle often carries a border-left and padding */
+.sidebar-brand .subtitle { display: block; font-size: var(--text-xs); color: var(--color-text-muted); border-left: none; padding-left: 0; }
 
 .sidebar-nav { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; overflow-y: auto; }
 .nav-link {
@@ -104,7 +106,7 @@ Build `navItems` as a computed array in `setup()` (each item has a unique `to`, 
   border-left-color: var(--color-accent);
   color: #fff;
 }
-.nav-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.nav-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 .sidebar-footer {
   display: flex; flex-direction: column; gap: var(--space-3);
@@ -113,7 +115,7 @@ Build `navItems` as a computed array in `setup()` (each item has a unique `to`, 
 }
 
 .main-column { min-width: 0; display: flex; flex-direction: column; }
-.page-header {
+.shell-header {
   position: sticky; top: 0; z-index: 10;
   min-height: var(--header-height);
   display: flex; align-items: center; gap: var(--space-4);
@@ -123,12 +125,17 @@ Build `navItems` as a computed array in `setup()` (each item has a unique `to`, 
 }
 .page-content { padding: var(--space-8); max-width: 1440px; width: 100%; margin: 0 auto; }
 
-.menu-toggle, .scrim { display: none; }
+.menu-toggle { display: none; width: 40px; height: 40px; }
+.scrim { display: none; }
 ```
 
 `min-width: 0` on `.main-column` matters: without it wide tables and SVG charts force horizontal page scroll in a grid layout.
 
-If the sidebar footer controls were styled for a light header (dropdown menus, language switcher), restyle or wrap them so text stays readable on the sidebar background, and make sure their dropdowns open upward or sideways rather than being clipped by the sidebar's `overflow`.
+Footer controls (language switcher, profile menu) were usually built for a light header, so they need their own pass:
+- Restyle the trigger buttons for the sidebar background (light text, `width: 100%`, hover from `--color-sidebar-active-bg`).
+- Keep the dropdown panel a normal white surface with dark text; only the trigger is dark.
+- Open dropdowns upward (`bottom: 100%; left: 0`) because the footer sits at the bottom of the viewport. A dropdown wider than the sidebar is fine as long as no ancestor clips it, so keep `overflow-y: auto` on `.sidebar-nav` only and never on `.sidebar` or the footer.
+- Check the mobile drawer too: a dropdown wider than the drawer must not run off-screen.
 
 ## Drawer behavior (small screens)
 
@@ -145,7 +152,8 @@ If the sidebar footer controls were styled for a light header (dropdown menus, l
   .sidebar.open { transform: translateX(0); }
   .menu-toggle { display: inline-flex; position: fixed; top: var(--space-3); left: var(--space-3); z-index: 20; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(15, 23, 42, 0.4); }
-  .page-header { padding-left: calc(var(--space-8) + var(--space-6)); }
+  /* Clear the fixed 40px toggle; filter-heavy headers would eat the viewport if sticky, so let them scroll and wrap */
+  .shell-header { position: static; flex-wrap: wrap; padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 40px + var(--space-3)); }
   .page-content { padding: var(--space-4); }
 }
 ```
@@ -159,8 +167,17 @@ Close the drawer on route change and on `Escape`. Respect `prefers-reduced-motio
 - Icons are decorative (`aria-hidden="true"`) because each link has a text label.
 - Tab order is: skip target or toggle, nav links, sidebar footer, page content.
 
+## i18n keys to add
+The markup introduces strings that usually do not exist yet. Add each to every locale file, with the same key:
+- a label for the nav's `aria-label` (for example `nav.primary`)
+- a label for the menu toggle (for example `nav.openMenu`)
+- any nav label that was hardcoded in the old top nav; move it to a key instead of copying the literal
+
 ## Migration notes
+- Active state: remove the old manual `:class="{ active: $route.path === '/x' }"` bindings and their `.active` CSS. Use `router-link-exact-active` for the root link (`/`), because plain `router-link-active` matches `/` on every route.
+- Page titles stay inside each view unless the project already centralizes them. Do not add route `meta.title` plumbing unless asked.
+- Remove position offsets that assumed the old sticky top nav (for example a filter bar's `top: 70px`), and its own background and padding if it now lives in `.shell-header`.
 - Delete the old `.top-nav`, `.nav-container` and `.nav-tabs` CSS once nothing references it; leaving dead styles hides regressions later.
 - Pages that assumed full-width or their own outer padding may now double-pad; remove the page-level outer padding and let `.page-content` own it.
-- Sticky elements inside pages (table headers, filter bars) need their `top` offset adjusted to sit under `.page-header`.
+- Sticky elements inside pages (table headers, filter bars) need their `top` offset adjusted to sit under `.shell-header`.
 - Any `100vh` height assumptions in views should account for the sticky header.
