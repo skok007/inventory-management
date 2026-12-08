@@ -98,17 +98,6 @@ class DemandForecast(BaseModel):
     unit_cost: Optional[float] = None
     quantity_on_hand: Optional[int] = None
 
-class BacklogItem(BaseModel):
-    id: str
-    order_id: str
-    item_sku: str
-    item_name: str
-    quantity_needed: int
-    quantity_available: int
-    days_delayed: int
-    priority: str
-    has_purchase_order: Optional[bool] = False
-
 class PurchaseOrder(BaseModel):
     id: str
     backlog_item_id: str
@@ -127,6 +116,19 @@ class CreatePurchaseOrderRequest(BaseModel):
     unit_cost: float
     expected_delivery_date: str
     notes: Optional[str] = None
+
+class BacklogItem(BaseModel):
+    id: str
+    order_id: str
+    item_sku: str
+    item_name: str
+    quantity_needed: int
+    quantity_available: int
+    days_delayed: int
+    priority: str
+    has_purchase_order: Optional[bool] = False
+    purchase_order_id: Optional[str] = None
+    purchase_order: Optional[PurchaseOrder] = None
 
 # API endpoints
 @app.get("/")
@@ -177,15 +179,68 @@ def get_demand_forecasts():
 @app.get("/api/backlog", response_model=List[BacklogItem])
 def get_backlog():
     """Get backlog items with purchase order status"""
-    # Add has_purchase_order flag to each backlog item
+    # Attach purchase order info so the client can show "Create PO" vs "View PO"
     result = []
     for item in backlog_items:
         item_dict = dict(item)
-        # Check if this backlog item has a purchase order
-        has_po = any(po["backlog_item_id"] == item["id"] for po in purchase_orders)
-        item_dict["has_purchase_order"] = has_po
+        po = find_purchase_order(item["id"])
+        item_dict["has_purchase_order"] = po is not None
+        item_dict["purchase_order_id"] = po["id"] if po else None
+        item_dict["purchase_order"] = po
         result.append(item_dict)
     return result
+
+def find_purchase_order(backlog_item_id: str):
+    """Return the purchase order for a backlog item, or None"""
+    for po in purchase_orders:
+        if po["backlog_item_id"] == backlog_item_id:
+            return po
+    return None
+
+@app.post("/api/purchase-orders", response_model=PurchaseOrder, status_code=201)
+def create_purchase_order(request: CreatePurchaseOrderRequest):
+    """Create a purchase order for a backlog item (one per item)"""
+    if not any(item["id"] == request.backlog_item_id for item in backlog_items):
+        raise HTTPException(status_code=404, detail=f"Backlog item {request.backlog_item_id} not found")
+    # One PO per backlog item: the dashboard swaps "Create PO" for "View PO" once it exists
+    if find_purchase_order(request.backlog_item_id) is not None:
+        raise HTTPException(status_code=409, detail="A purchase order already exists for this backlog item")
+    if not request.supplier_name.strip():
+        raise HTTPException(status_code=400, detail="Supplier name must not be blank")
+    if request.quantity <= 0:
+        raise HTTPException(status_code=400, detail="Quantity must be positive")
+    if request.unit_cost < 0:
+        raise HTTPException(status_code=400, detail="Unit cost must not be negative")
+    try:
+        # Accept a plain date or a full ISO timestamp; only the date part is validated
+        date.fromisoformat(request.expected_delivery_date[:10])
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Expected delivery date must be a valid date (YYYY-MM-DD)")
+
+    # Next PO number = highest existing numeric suffix + 1, so ids stay unique even if
+    # seed data is sparse; ids without a numeric suffix are ignored
+    next_number = max((int(po["id"].rsplit("-", 1)[-1]) for po in purchase_orders if po["id"].rsplit("-", 1)[-1].isdigit()), default=0) + 1
+    po = {
+        "id": f"PO-{next_number:04d}",
+        "backlog_item_id": request.backlog_item_id,
+        "supplier_name": request.supplier_name.strip(),
+        "quantity": request.quantity,
+        "unit_cost": request.unit_cost,
+        "expected_delivery_date": request.expected_delivery_date,
+        "status": "Pending",
+        "created_date": date.today().isoformat(),
+        "notes": request.notes,
+    }
+    purchase_orders.append(po)
+    return po
+
+@app.get("/api/purchase-orders/{backlog_item_id}", response_model=PurchaseOrder)
+def get_purchase_order(backlog_item_id: str):
+    """Get the purchase order for a backlog item"""
+    po = find_purchase_order(backlog_item_id)
+    if po is None:
+        raise HTTPException(status_code=404, detail=f"No purchase order for backlog item {backlog_item_id}")
+    return po
 
 @app.get("/api/dashboard/summary")
 def get_dashboard_summary(
