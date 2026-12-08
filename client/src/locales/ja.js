@@ -158,6 +158,7 @@ export default {
     orderPlaced: '注文 {orderNumber} を発注しました',
     orderPlacedHint: '別の発注を行うには予算を変更してください。',
     noRecommendations: '現在の予算で発注できる品目はありません。予算を増やしてください。',
+    stalePlanNotice: '表示中の表は最後に読み込まれた計画で、現在の予算とは一致していません。',
     errors: {
       load: '推奨の読み込みに失敗しました',
       submit: '発注に失敗しました'

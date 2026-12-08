@@ -158,6 +158,7 @@ export default {
     orderPlaced: 'Order {orderNumber} placed successfully',
     orderPlacedHint: 'Change the budget to place another order.',
     noRecommendations: 'No items fit within the current budget. Increase the budget to see recommendations.',
+    stalePlanNotice: 'The table shows the last loaded plan, which does not match the current budget.',
     errors: {
       load: 'Failed to load recommendations',
       submit: 'Failed to place order'

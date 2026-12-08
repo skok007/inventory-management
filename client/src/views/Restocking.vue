@@ -39,11 +39,11 @@
         </div>
         <div class="stat-card success">
           <div class="stat-label">{{ t('restocking.plannedSpend') }}</div>
-          <div class="stat-value">{{ money(totalCost) }}</div>
+          <div class="stat-value">{{ planStale ? EN_DASH : money(totalCost) }}</div>
         </div>
         <div class="stat-card warning">
           <div class="stat-label">{{ t('restocking.remaining') }}</div>
-          <div class="stat-value">{{ money(remaining) }}</div>
+          <div class="stat-value">{{ planStale ? EN_DASH : money(remaining) }}</div>
         </div>
       </div>
 
@@ -53,7 +53,7 @@
       </div>
       <div v-if="submitError" class="message error-message">{{ submitError }}</div>
 
-      <div class="card" :class="{ refreshing }">
+      <div class="card" :class="{ refreshing, stale: planStale }">
         <div class="card-header">
           <h3 class="card-title">{{ t('restocking.recommendedItems') }} ({{ items.length }})</h3>
           <button
@@ -65,6 +65,7 @@
             {{ submitting ? t('restocking.placing') : t('restocking.placeOrder') }}
           </button>
         </div>
+        <div v-if="showStaleNotice" class="stale-notice" role="status">{{ t('restocking.stalePlanNotice') }}</div>
         <div v-if="items.length === 0" class="empty">{{ t('restocking.noRecommendations') }}</div>
         <div v-else class="table-container">
           <table>
@@ -114,6 +115,7 @@ import { formatCurrency, formatCurrencyWithDecimals } from '../utils/currency'
 
 const STEP = 5000
 const DEBOUNCE_MS = 250
+const EN_DASH = '\u2013' // shown in place of stats that belong to an outdated plan
 
 export default {
   name: 'Restocking',
@@ -154,6 +156,10 @@ export default {
       items.value.length > 0 && !submitting.value && !refreshing.value &&
       !planStale.value && !orderPlaced.value
     )
+
+    // Dimming and dashes cover the whole stale period (brief on success). The explanatory label
+    // is only shown after a failed refresh, so a normal slider drag doesn't flash text in and out.
+    const showStaleNotice = computed(() => planStale.value && !!loadError.value)
 
     const fetchRecommendations = async ({ initial = false, keepLoading = false } = {}) => {
       const myId = ++requestId
@@ -240,7 +246,7 @@ export default {
     })
 
     return {
-      t, STEP, loading, refreshing, loadError, hasLoaded, orderPlaced, canPlaceOrder, submitting, submitSuccess, submitError,
+      t, STEP, EN_DASH, planStale, showStaleNotice, loading, refreshing, loadError, hasLoaded, orderPlaced, canPlaceOrder, submitting, submitSuccess, submitError,
       budget, items, totalCost, sliderMax, remaining, fillPercent,
       money, unitMoney, onBudgetInput, placeOrder, translateProductName
     }
@@ -357,9 +363,26 @@ export default {
   color: #991b1b;
 }
 
+.table-container {
+  transition: opacity 0.2s ease;
+}
+
 .refreshing .table-container {
   opacity: 0.6;
-  transition: opacity 0.15s;
+}
+
+/* Outdated plan: dim the table; declared after .refreshing so it wins at equal specificity */
+.stale .table-container {
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+.stale-notice {
+  padding: 0.5rem 1.5rem;
+  font-size: 0.8125rem;
+  color: #64748b;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .empty {
