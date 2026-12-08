@@ -39,5 +39,9 @@ purchase_orders = load_json_file('purchase_orders.json')
 # (append only) so modules that imported it by name see new orders
 restocking_orders = []
 
+# Tasks created through the Tasks modal; starts empty and is mutated in place
+# (append/remove) so modules that imported it by name see the changes
+tasks = []
+
 # All data is now loaded from JSON files in the data/ directory
 # This allows for easier maintenance and updates of the sample data
