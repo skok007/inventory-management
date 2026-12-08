@@ -5,6 +5,7 @@ export default {
     inventory: '在庫',
     orders: '注文',
     finance: '財務',
+    restocking: '補充発注',
     demandForecast: '需要予測',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
@@ -106,14 +107,18 @@ export default {
     title: '注文',
     description: '顧客注文の表示と管理',
     allOrders: 'すべての注文',
+    submittedOrders: '発注済み注文',
     totalOrders: '総注文数',
     totalRevenue: '総収益',
     avgOrderValue: '平均注文額',
     onTimeDelivery: '定時配達',
     itemsCount: '{count}件',
+    leadTimeDays: '{count}日',
+    noSubmittedOrders: '補充発注はまだありません',
     quantity: '数量',
     table: {
       orderNumber: '注文番号',
+      leadTime: 'リードタイム',
       orderId: '注文ID',
       orderDate: '注文日',
       date: '日付',
@@ -126,6 +131,39 @@ export default {
       status: 'ステータス',
       expectedDelivery: '予定配達日',
       actualDelivery: '実際の配達日'
+    }
+  },
+
+  restocking: {
+    title: '補充発注',
+    description: '需要不足の大きい順に、予算内で補充発注を計画します',
+    budget: '予算',
+    plannedSpend: '計画支出',
+    remaining: '残予算',
+    recommendedItems: '推奨品目',
+    loadingRecommendations: '推奨を読み込み中...',
+    table: {
+      sku: 'SKU',
+      item: '品目',
+      onHand: '在庫数',
+      onOrder: '発注済み数量',
+      forecastedDemand: '需要予測',
+      quantity: '発注数量',
+      unitCost: '単価',
+      lineCost: '明細金額',
+      leadTime: 'リードタイム'
+    },
+    totalCost: '合計金額',
+    placeOrder: '発注する',
+    placing: '発注中...',
+    orderPlaced: '注文 {orderNumber} を発注しました',
+    orderPlacedHint: 'これらの品目は発注済みのため、推奨から除外されました。',
+    noRecommendations: '現在の予算で発注できる品目はありません。予算を増やしてください。',
+    nothingToRestock: '補充が必要な品目はありません。需要予測の不足分はすべて在庫または発注済みの数量で賄われています。',
+    stalePlanNotice: '表示中の表は最後に読み込まれた計画で、現在の予算とは一致していません。',
+    errors: {
+      load: '推奨の読み込みに失敗しました',
+      submit: '発注に失敗しました'
     }
   },
 
@@ -359,7 +397,15 @@ export default {
     '48V DC Power Supply Unit': '48V DC電源ユニット',
     'USB-C PD 100W Power Supply': 'USB-C PD 100W電源',
     'Battery Backup Power Supply': 'バッテリバックアップ電源',
-    'Adjustable Bench Power Supply': '可変ベンチ電源'
+    'Adjustable Bench Power Supply': '可変ベンチ電源',
+    // Demand forecast products (used by the Demand and Restocking views)
+    'Industrial Widget Type A': '産業用ウィジェット タイプA',
+    'Steel Bearing Assembly': 'スチールベアリングアセンブリ',
+    'High-Temperature Gasket': '高温用ガスケット',
+    'Electric Motor 5HP': '電動モータ 5HP',
+    'Oil Filter Cartridge': 'オイルフィルターカートリッジ',
+    'Pressure Relief Valve': '圧力逃がし弁',
+    'Logic Controller Board': 'ロジックコントローラボード'
   },
 
   // Customer Names

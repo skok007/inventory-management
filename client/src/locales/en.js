@@ -5,6 +5,7 @@ export default {
     inventory: 'Inventory',
     orders: 'Orders',
     finance: 'Finance',
+    restocking: 'Restocking',
     demandForecast: 'Demand Forecast',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
@@ -106,14 +107,18 @@ export default {
     title: 'Orders',
     description: 'View and manage customer orders',
     allOrders: 'All Orders',
+    submittedOrders: 'Submitted Orders',
     totalOrders: 'Total Orders',
     totalRevenue: 'Total Revenue',
     avgOrderValue: 'Avg Order Value',
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
+    leadTimeDays: '{count} days',
+    noSubmittedOrders: 'No restocking orders have been submitted yet',
     quantity: 'Qty',
     table: {
       orderNumber: 'Order Number',
+      leadTime: 'Lead Time',
       orderId: 'Order ID',
       orderDate: 'Order Date',
       date: 'Date',
@@ -126,6 +131,39 @@ export default {
       status: 'Status',
       expectedDelivery: 'Expected Delivery',
       actualDelivery: 'Actual Delivery'
+    }
+  },
+
+  restocking: {
+    title: 'Restocking',
+    description: 'Plan a restocking order within a budget, prioritised by largest demand shortfall',
+    budget: 'Budget',
+    plannedSpend: 'Planned Spend',
+    remaining: 'Remaining',
+    recommendedItems: 'Recommended Items',
+    loadingRecommendations: 'Loading recommendations...',
+    table: {
+      sku: 'SKU',
+      item: 'Item',
+      onHand: 'On Hand',
+      onOrder: 'On Order',
+      forecastedDemand: 'Forecasted Demand',
+      quantity: 'Qty to Order',
+      unitCost: 'Unit Cost',
+      lineCost: 'Line Cost',
+      leadTime: 'Lead Time'
+    },
+    totalCost: 'Total Cost',
+    placeOrder: 'Place Order',
+    placing: 'Placing order...',
+    orderPlaced: 'Order {orderNumber} placed successfully',
+    orderPlacedHint: 'These items are now on order and no longer recommended.',
+    noRecommendations: 'No items fit within the current budget. Increase the budget to see recommendations.',
+    nothingToRestock: 'Nothing left to restock. Every forecast shortfall is covered by current stock or orders already placed.',
+    stalePlanNotice: 'The table shows the last loaded plan, which does not match the current budget.',
+    errors: {
+      load: 'Failed to load recommendations',
+      submit: 'Failed to place order'
     }
   },
 
