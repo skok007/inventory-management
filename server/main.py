@@ -3,7 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
 from datetime import date, timedelta
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, restocking_orders
+import itertools
+from pydantic import Field
+from typing import Literal
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, restocking_orders, tasks
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -440,6 +443,70 @@ def create_restocking_order(request: CreateRestockingOrderRequest):
 def get_restocking_orders():
     """List submitted restocking orders, newest first"""
     return list(reversed(restocking_orders))
+
+# Tasks (Tasks modal in the header profile menu)
+
+# The client also shows built-in demo tasks with small integer ids (1, 2, ...) and
+# tells the two kinds apart by id, so server-created ids start well above those
+FIRST_TASK_ID = 1000
+task_id_counter = itertools.count(FIRST_TASK_ID)
+
+class Task(BaseModel):
+    id: int
+    title: str
+    priority: Literal['high', 'medium', 'low']
+    dueDate: str
+    status: Literal['pending', 'completed']
+
+class CreateTaskRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    priority: Literal['high', 'medium', 'low'] = 'medium'
+    dueDate: str
+
+def find_task(task_id: int) -> dict:
+    """Return the stored task or raise 404"""
+    for task in tasks:
+        if task['id'] == task_id:
+            return task
+    raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+
+@app.get("/api/tasks", response_model=List[Task])
+def get_tasks():
+    """List tasks, newest first (the client shows them in the order received)"""
+    return list(reversed(tasks))
+
+@app.post("/api/tasks", response_model=Task, status_code=201)
+def create_task(request: CreateTaskRequest):
+    """Create a pending task"""
+    title = request.title.strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="Task title must not be blank")
+
+    # A monotonic counter, not len()+1 or max()+1: both reuse the id of a deleted
+    # task (max()+1 when the newest one was deleted), which stale client state could mix up
+    task = {
+        'id': next(task_id_counter),
+        'title': title,
+        'priority': request.priority,
+        'dueDate': request.dueDate,
+        'status': 'pending',
+    }
+    tasks.append(task)
+    return task
+
+@app.patch("/api/tasks/{task_id}", response_model=Task)
+def toggle_task(task_id: int):
+    """Flip a task between pending and completed"""
+    task = find_task(task_id)
+    task['status'] = 'completed' if task['status'] == 'pending' else 'pending'
+    return task
+
+@app.delete("/api/tasks/{task_id}", response_model=Task)
+def delete_task(task_id: int):
+    """Delete a task and return it"""
+    task = find_task(task_id)
+    tasks.remove(task)
+    return task
 
 if __name__ == "__main__":
     import uvicorn
